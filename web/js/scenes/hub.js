@@ -17,7 +17,7 @@ export function startRun(game) {
 
 const MISSIONS = ['intercept', 'relay', 'rush', 'contact', 'faux', 'drill', 'blind', 'echo', 'pileup', 'headcopy'];
 // Missions past the tenth have letter keys.
-const LETTER_KEYS = { l: 'ladder', k: 'scope', q: 'quickdraw', d: 'drop' };
+const LETTER_KEYS = { l: 'ladder', k: 'scope', q: 'quickdraw', d: 'drop', f: 'freerun', n: 'freekey' };
 
 export function launch(game, mission) {
   if (mission === 'faux') game.go('intercept', { boss: true });
@@ -79,12 +79,17 @@ export class Hub {
     // Header
     g.shade(0, 0, g.W, 110, 'rgba(5,4,13,0.95)', 'rgba(5,4,13,0)');
     g.text('NIGHT COPY', 24, 36, { size: 52, color: C.green, spacing: 5 });
-    g.text(done ? 'ALL CHAPTERS CLEARED // THE CITY IS LISTENING' : `CHAPTER ${ci + 1} // ${ch.title}`, 26, 74, { size: 18, font: FONT.ui, color: C.cyan, spacing: 2, glow: 5 });
+    g.text(done ? (g.portrait ? 'ALL CHAPTERS CLEARED' : 'ALL CHAPTERS CLEARED // THE CITY IS LISTENING') : `CHAPTER ${ci + 1} // ${ch.title}`, 26, 74, { size: 18, font: FONT.ui, color: C.cyan, spacing: 2, glow: 5 });
     // Narrower on phones so they clear the title.
     const hb = g.portrait ? 110 : 130, hs = hb + 8;
     if (game.button('settings', g.W - 20 - hb, 18, hb, 40, 'SETUP', { size: 22, color: C.cyan })) game.go('settings');
     if (game.button('coach', g.W - 20 - hb - hs, 18, hb, 40, 'COACH', { size: 22, color: C.amber })) game.go('coach');
     if (game.button('wall', g.W - 20 - hb - hs * 2, 18, hb, 40, g.portrait ? 'QSLS' : 'QSL WALL', { size: 22, color: C.cyan })) game.go('wall');
+    // Campaign beaten: replay the fall of Faux (P221).
+    if (done) {
+      const ex = g.portrait ? g.W - 20 - hb : g.W - 20 - hb - hs * 3, ey = g.portrait ? 64 : 18;
+      if (game.button('finale', ex, ey, hb, g.portrait ? 32 : 40, 'THE END', { size: g.portrait ? 18 : 22, color: C.red })) game.go('finale');
+    }
 
     const portrait = g.portrait;
     const L = portrait ? { x: 20, w: g.W - 40 } : { x: 24, w: 744 };
@@ -112,6 +117,8 @@ export class Hub {
       ['scope', 'KEYING SCOPE', 'GRADE YOUR GAPS', 'card-scope'],
       ['quickdraw', 'QUICK DRAW', 'BEAT HIS DRAW', 'card-quickdraw'],
       ['drop', 'DEAD DROP', p.drops?.[localDay()] ? `TODAY ${p.drops[localDay()].pct}%` : "TODAY'S MESSAGE", 'card-deaddrop'],
+      ['freerun', 'FREE RUN', 'YOUR LETTERS + SPEED', 'scene-06-cityscape'],
+      ['freekey', 'FREE KEY', 'KEY ANYTHING', 'scene-02-shack'],
     ];
     const keyOf = (id, i) => (i < 10 ? String((i + 1) % 10) : Object.keys(LETTER_KEYS).find((k) => LETTER_KEYS[k] === id).toUpperCase());
     const cols = 4;
@@ -192,6 +199,6 @@ export class Hub {
       drawPattern(g, MORSE[pk.c] || '', px + pw / 2, py + 122, 18, game.audio.cwPlaying ? C.white : C.cyan, a);
       g.text(sayPattern(pk.c).toUpperCase() + (pk.open ? '' : '  //  NOT UNLOCKED YET'), px + pw / 2, py + 162, { size: 14, font: FONT.ui, color: C.grey, align: 'center', alpha: a, glow: 0 });
     }
-    if (!portrait) g.text('1-9, 0, L K Q D MISSIONS  //  R RUN  //  C COACH  //  W QSL WALL  //  S SETUP', L.x, g.H - 52, { size: 14, font: FONT.ui, color: C.grey, glow: 0 });
+    if (!portrait) g.text('1-9, 0, L K Q D F N MISSIONS  //  R RUN  //  C COACH  //  W QSL WALL  //  S SETUP', L.x, g.H - 52, { size: 14, font: FONT.ui, color: C.grey, glow: 0 });
   }
 }
