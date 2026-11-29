@@ -2,6 +2,8 @@
 // random beat, plays one letter, and Faux's gunslinger draws when the window
 // closes. Answer inside it to win the round. Every win shrinks the window,
 // so counting dits stops being fast enough and the letter has to land whole.
+// PRACTICE: no lives, no round cap, no score. The window still adapts, so it
+// settles where his ears actually are. ESC ends it and logs the session.
 
 import { C, FONT } from '../gfx.js';
 import { backdrop, tiles, meter, accColor } from './common.js';
@@ -21,6 +23,8 @@ export class QuickDraw {
     this.targets = this.slowSet();
     this.window = WINDOW_START;
     this.lives = LIVES;
+    this.practice = false;
+    this.tightest = WINDOW_START;
     this.round = 0;
     this.results = [];
     this.score = 0;
@@ -55,13 +59,15 @@ export class QuickDraw {
 
   onKey(e, down) {
     if (!down) return false;
-    if (e.key === 'Escape') { this.finish(true); return true; }
+    if (e.key === 'Escape') { this.finish(!this.practice || this.state === 'intro'); return true; }
     if (this.state === 'intro' && (e.key === 'Enter' || e.key === ' ')) { this.begin(); return true; }
+    if (this.state === 'intro' && (e.key === 'p' || e.key === 'P')) { this.begin(true); return true; }
     if (e.key.length === 1 && /^[a-z0-9.,?/=]$/i.test(e.key)) { this.answer(e.key.toUpperCase()); return true; }
     return false;
   }
 
-  begin() {
+  begin(practice) {
+    if (practice) this.practice = true;
     this.state = 'wait';
     this.t = 0;
     this.waitFor = 0.9 + Math.random() * 1.6;
@@ -80,7 +86,7 @@ export class QuickDraw {
     const game = this.game;
     if (this.state === 'wait') {
       // Jumped the gun: nothing has played yet.
-      this.lives--;
+      if (!this.practice) this.lives--;
       this.streak = 0;
       this.verdict = { kind: 'early', t: 1.4 };
       game.audio.sfx('bad');
@@ -105,14 +111,15 @@ export class QuickDraw {
     this.results.push({ ch: cur.ch, ok: inTime, lat, typed });
     if (inTime) {
       this.streak++;
-      this.score += Math.round(100 + Math.max(0, this.window - lat) / 2) * (1 + Math.floor(this.streak / 3) * 0.5);
+      if (!this.practice) this.score += Math.round(100 + Math.max(0, this.window - lat) / 2) * (1 + Math.floor(this.streak / 3) * 0.5);
       this.window = Math.max(WINDOW_MIN, this.window - WINDOW_STEP);
+      this.tightest = Math.min(this.tightest, this.window);
       game.audio.sfx(this.streak % 3 === 0 ? 'combo' : 'ok');
       g.flash(0.25);
       game.particles.burst(g.W * 0.7, g.H * 0.42, C.amber, 50, 380);
       this.verdict = { kind: 'win', ch: cur.ch, lat, t: 1.0 };
     } else {
-      this.lives--;
+      if (!this.practice) this.lives--;
       this.streak = 0;
       this.window = Math.min(WINDOW_START, this.window + WINDOW_STEP);
       game.audio.sfx('bad');
@@ -139,7 +146,7 @@ export class QuickDraw {
     if (this.state === 'verdict') {
       this.verdict.t -= dt;
       if (this.verdict.t <= 0) {
-        if (this.lives <= 0 || this.round >= ROUNDS) this.finish(false);
+        if (!this.practice && (this.lives <= 0 || this.round >= ROUNDS)) this.finish(false);
         else this.begin();
       }
     }
@@ -153,7 +160,9 @@ export class QuickDraw {
     this.game.go('results', {
       mission: 'quickdraw', aborted, total: r.length, correct: r.filter((x) => x.ok).length,
       score: Math.round(this.score), avgLat: lats.length ? lats.reduce((a, b) => a + b, 0) / lats.length : 0,
-      headline: !aborted && this.lives <= 0 ? ['OUTDRAWN', C.red] : null,
+      headline: this.practice ? ['PRACTICE DONE', C.cyan] : !aborted && this.lives <= 0 ? ['OUTDRAWN', C.red] : null,
+      practice: this.practice || undefined,
+      dropNote: this.practice && r.length ? `PRACTICE: ${r.filter((x) => x.ok).length}/${r.length} CLEAN. TIGHTEST WINDOW ${this.tightest} MS, ENDED AT ${this.window} MS.` : undefined,
       seconds: (performance.now() - this.startedAt) / 1000,
       perChar: r.map((x) => ({ ch: x.ch, ok: x.ok })),
     });
@@ -164,18 +173,20 @@ export class QuickDraw {
     backdrop(game, 'card-quickdraw', { dark: 0.3, zoom: 1.04, speed: 0.01, rainAlpha: 0.6 });
     g.shade(0, 0, g.W, 90, 'rgba(5,4,13,0.9)', 'rgba(5,4,13,0)');
     g.text('QUICK DRAW', 22, 32, { size: 38, color: C.amber, spacing: 3 });
-    g.text(`ROUND ${Math.min(Math.max(1, this.round), ROUNDS)}/${ROUNDS}  //  DRAW WINDOW ${this.window} MS`, 24, 60, { size: 16, font: FONT.ui, color: C.cyan, glow: 3 });
-    g.text(String(Math.round(this.score)).padStart(5, '0'), g.W - 22, 32, { size: 40, color: C.amber, align: 'right' });
-    for (let i = 0; i < LIVES; i++) {
+    g.text(this.practice ? `PRACTICE  //  ROUND ${Math.max(1, this.round)}  //  DRAW WINDOW ${this.window} MS  //  ESC TO END`
+      : `ROUND ${Math.min(Math.max(1, this.round), ROUNDS)}/${ROUNDS}  //  DRAW WINDOW ${this.window} MS`, 24, 60, { size: 16, font: FONT.ui, color: C.cyan, glow: 3 });
+    if (!this.practice) g.text(String(Math.round(this.score)).padStart(5, '0'), g.W - 22, 32, { size: 40, color: C.amber, align: 'right' });
+    else if (this.results.length) g.text(`${this.results.filter((x) => x.ok).length}/${this.results.length}`, g.W - 22, 32, { size: 40, color: C.cyan, align: 'right' });
+    for (let i = 0; i < (this.practice ? 0 : LIVES); i++) {
       const on = i < this.lives;
       g.rect(g.W - 22 - (i + 1) * 26, 54, 18, 18, on ? C.red : C.indigo, on ? 0.9 : 0.5);
     }
-    if (this.streak >= 2) g.text(`STREAK x${this.streak}`, g.W - 22 - LIVES * 26 - 14, 68, { size: 18, color: C.cyan, align: 'right' });
+    if (this.streak >= 2) g.text(`STREAK x${this.streak}`, g.W - 22 - (this.practice ? 0 : LIVES * 26 + 14), 68, { size: 18, color: C.cyan, align: 'right' });
 
     const cx = g.W / 2, cy = g.portrait ? g.H * 0.32 : g.H * 0.38;
     if (this.state === 'intro') {
       const pw = Math.min(760, g.W - 40);
-      g.panel(cx - pw / 2, cy - 130, pw, 290, { color: C.amber, fillAlpha: 0.9 });
+      g.panel(cx - pw / 2, cy - 130, pw, 330, { color: C.amber, fillAlpha: 0.9 });
       g.text('HIGH NOON ON THE HILL', cx, cy - 92, { size: 40, color: C.amber, align: 'center', spacing: 4 });
       const lines = [
         'One letter. Then his gunslinger draws.',
@@ -185,7 +196,10 @@ export class QuickDraw {
       ];
       lines.forEach((l, i) => g.text(l, cx, cy - 46 + i * 28, { size: 19, font: FONT.ui, color: C.white, align: 'center' }));
       g.text(`YOUR SLOWEST: ${this.slowest.join(' ')}`, cx, cy + 82, { size: 26, color: C.cyan, align: 'center', spacing: 3 });
-      if (game.button('qd-go', cx - 140, cy + 110, 280, 46, 'DRAW [ENTER]', { size: 26, color: C.amber })) this.begin();
+      const bw = Math.min(280, (pw - 60) / 2);
+      if (game.button('qd-go', cx - bw - 10, cy + 110, bw, 46, 'DRAW [ENTER]', { size: 24, color: C.amber })) this.begin();
+      if (game.button('qd-practice', cx + 10, cy + 110, bw, 46, 'PRACTICE [P]', { size: 24, color: C.cyan })) this.begin(true);
+      g.text('PRACTICE: NO LIVES, NO SCORE. ESC WHEN DONE.', cx, cy + 182, { size: 16, font: FONT.ui, color: C.grey, align: 'center' });
       return;
     }
 

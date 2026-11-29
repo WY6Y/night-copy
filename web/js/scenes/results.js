@@ -98,7 +98,7 @@ export class Results {
       const spacing = r.timing != null && r.mission !== 'scope' ? Math.round(r.timing * 1000) / 1000 : undefined;
       store.logSession({
         mission: r.mission, seconds: Math.round(r.seconds || 0), total: r.total, correct: r.correct,
-        detail: { score: r.score || 0, avgLat: Math.round(r.avgLat || 0), unlocked: p.unlocked, eff: p.effWpm, aborted: !!r.aborted, spacing, keyed: r.keyed },
+        detail: { score: r.score || 0, avgLat: Math.round(r.avgLat || 0), unlocked: p.unlocked, eff: p.effWpm, aborted: !!r.aborted, spacing, keyed: r.keyed, practice: r.practice },
       });
     }
     store.save(true);
@@ -163,7 +163,8 @@ export class Results {
     const by = {};
     for (const x of r.perChar || []) { (by[x.ch] ||= { n: 0, ok: 0 }); by[x.ch].n++; if (x.ok) by[x.ch].ok++; }
     const chars = Object.keys(by).sort((a, b) => game.core.koch.indexOf(a) - game.core.koch.indexOf(b));
-    const gap = 6, room = g.H - 176 - 160; // buttons sit at most at H-160, clear of the status bar
+    // Buttons sit at most at H-160 (landscape) or H-280 (portrait, stacked), clear of the status bar.
+    const gap = 6, room = g.H - 176 - (g.portrait ? 280 : 160);
     const chipH = (s) => (chars.length ? Math.ceil(chars.length / Math.max(1, Math.floor((g.W - 40) / (s + gap)))) * (s + gap + 14) + 20 : 0);
     const fixedH = 10 + this.notes.length * 36;
     let s = 46;
@@ -202,11 +203,20 @@ export class Results {
     const run = game.run;
     const more = run && run.i + 1 < run.queue.length;
     const label = this.chapterCleared != null ? 'CONTINUE STORY' : more ? `NEXT: ${run.queue[run.i + 1].toUpperCase()}` : 'BACK TO THE SHACK';
-    const bw = Math.min(420, g.W - 40);
-    const byy = Math.min(g.H - 160, Math.max(y + 16, g.H - 190));
-    if (this.t > 0.8 && game.button('next', cx - bw / 2, byy, bw, 58, label, { size: 32, color: C.amber })) this.next();
-    if (this.t > 0.8 && game.button('again', cx - bw / 2, byy + 66, bw, 40, 'RUN THIS MISSION AGAIN', { size: 20, color: C.cyan })) {
-      launch(game, r.mission);
+    if (this.t <= 0.8) return;
+    // Thumb-sized: stacked in portrait, side by side in landscape where height is short.
+    const again = 'RUN THIS MISSION AGAIN';
+    let next, rerun;
+    if (g.portrait) {
+      const bw = g.W - 80, byy = Math.min(g.H - 280, Math.max(y + 16, g.H - 300));
+      next = game.button('next', cx - bw / 2, byy, bw, 100, label, { size: 44, color: C.amber });
+      rerun = game.button('again', cx - bw / 2, byy + 114, bw, 80, again, { size: 32, color: C.cyan });
+    } else {
+      const bw = 440, byy = Math.min(g.H - 160, Math.max(y + 16, g.H - 190));
+      next = game.button('next', cx - bw - 10, byy, bw, 88, label, { size: 40, color: C.amber });
+      rerun = game.button('again', cx + 10, byy, bw, 88, again, { size: 32, color: C.cyan });
     }
+    if (next) this.next();
+    if (rerun) launch(game, r.mission);
   }
 }
