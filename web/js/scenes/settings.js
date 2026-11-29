@@ -1,6 +1,7 @@
 import { C, FONT } from '../gfx.js';
 import { backdrop } from './common.js';
 import { BUILD } from '../build.js';
+import { localDay } from '../store.js';
 
 const ROWS = [
   ['call', 'YOUR CALL', '', 0, 0, 0, 'Sent in RELAY and CONTACT. Enter to edit, type it, Enter to save.'],
@@ -51,6 +52,35 @@ export class Settings {
       const p = this.game.store.p;
       if (!p.storySeen['0-intro']) this.game.go('story', { chapter: 0, part: 'intro', then: 'hub' });
     }
+  }
+
+  /** Web build: download everything this browser holds as a .json file. */
+  saveBackup() {
+    const b = this.game.store.backup();
+    const url = URL.createObjectURL(new Blob([JSON.stringify(b)], { type: 'application/json' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `night-copy-backup-${localDay()}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    this.game.toast('BACKUP SAVED TO YOUR DOWNLOADS', C.green);
+  }
+
+  /** Web build: replace this browser's progress with a backup file. */
+  loadBackup() {
+    const inp = document.createElement('input');
+    inp.type = 'file';
+    inp.accept = '.json,application/json';
+    inp.onchange = async () => {
+      const f = inp.files?.[0];
+      if (!f || !confirm("Replace this browser's progress with the backup?")) return;
+      let err;
+      try { err = this.game.store.restore(JSON.parse(await f.text())); } catch { err = 'NOT A NIGHT COPY BACKUP'; }
+      this.game.toast(err || 'PROGRESS RESTORED', err ? C.red : C.green);
+    };
+    inp.click();
   }
 
   leave() {
@@ -127,9 +157,21 @@ export class Settings {
     const p = game.paddle;
     g.text(`${p.statusText()}${p.input ? `  //  ${p.input.name}` : ''}`, g.W / 2, y, { size: 16, font: FONT.ui, color: p.state === 'ok' ? C.green : C.amber, align: 'center' });
     y += 16;
-    // The Android app is always full screen: no FULLSCREEN button there.
-    if (game.button('midi', g.W / 2 - (BUILD.android ? 145 : 300), y, 290, 40, 'CONNECT PADDLE', { size: 22, color: C.green })) { p.connect(); }
-    if (!BUILD.android && game.button('fs', g.W / 2 + 10, y, 290, 40, 'FULLSCREEN', { size: 22, color: C.cyan })) game.fullscreen();
+    // The Android app is always full screen: no FULLSCREEN button there. The
+    // web build keeps progress in the browser, so it gets backup buttons.
+    const btns = [['midi', 'CONNECT PADDLE', C.green, () => p.connect()]];
+    if (!BUILD.android) btns.push(['fs', 'FULLSCREEN', C.cyan, () => game.fullscreen()]);
+    if (BUILD.local) btns.push(['backup', 'SAVE BACKUP', C.amber, () => this.saveBackup()], ['restore', 'RESTORE', C.amber, () => this.loadBackup()]);
+    // Four in a row only fit in landscape when narrower, left of the key hint.
+    const wide = btns.length > 2 && !g.portrait;
+    const perRow = g.portrait ? 2 : btns.length;
+    const bw = wide ? 170 : 290, gap = wide ? 10 : 20, size = wide ? 18 : 22;
+    btns.forEach(([id, label, color, act], i) => {
+      const n = Math.min(perRow, btns.length - Math.floor(i / perRow) * perRow);
+      const x0 = wide ? 242 : g.W / 2 - (n * bw + (n - 1) * gap) / 2;
+      const bx = x0 + (i % perRow) * (bw + gap), byy = y + Math.floor(i / perRow) * 50;
+      if (game.button(id, bx, byy, bw, 40, label, { size, color })) act();
+    });
     if (!this.askCall && game.button('back', 24, g.H - 84, 200, 44, 'BACK', { size: 26, color: C.amber })) this.leave();
     g.text('ARROWS TO ADJUST  //  ESC: BACK', g.W - 24, g.H - 62, { size: 13, font: FONT.ui, color: C.grey, align: 'right', glow: 0 });
   }

@@ -1,11 +1,24 @@
 // Progress: the Pi is the source of truth (/api/progress, revisioned). The
 // browser keeps a cache so receive practice works offline, but a failed save
 // is always shown ("PROGRESS NOT SAVED"), never dropped quietly.
+// The public web build (BUILD.local) has no server: progress and the mission
+// log live in this browser's storage, with SAVE BACKUP / RESTORE in SETUP.
 
 import { BUILD } from './build.js';
 
 const CACHE = 'cybercw.progress';
 const QUEUE = 'cybercw.sessions';
+const LOG = 'cybercw.log';     // BUILD.local: the mission log (newest last)
+const LOG_MAX = 2000;
+
+function readLog() {
+  try { const l = JSON.parse(localStorage.getItem(LOG) || '[]'); return Array.isArray(l) ? l : []; } catch { return []; }
+}
+
+function prevDay(d) {
+  const [y, m, dd] = d.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, dd - 1)).toISOString().slice(0, 10);
+}
 
 export const DEFAULTS = {
   v: 1,
@@ -79,6 +92,13 @@ export class Store {
   async load() {
     let cached = null;
     try { cached = JSON.parse(localStorage.getItem(CACHE) || 'null'); } catch { /* storage blocked */ }
+    if (BUILD.local) {
+      this.p = merge(DEFAULTS, cached?.data || {});
+      this.sync = 'ok';
+      // Ask the browser not to clear this site's storage on its own.
+      navigator.storage?.persist?.().catch(() => {});
+      return;
+    }
     try {
       const r = await fetch('api/progress', { cache: 'no-store' });
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
@@ -113,6 +133,7 @@ export class Store {
   }
 
   async push(retry = true) {
+    if (BUILD.local) { this.pushLocal(); return; }
     // One write in flight at a time; a save during it queues one more.
     if (this.pushing) { this.dirty = true; return; }
     this.pushing = true;
@@ -157,8 +178,29 @@ export class Store {
     }
   }
 
+  /** BUILD.local: write the progress to this browser and read it back. */
+  pushLocal() {
+    try {
+      const text = JSON.stringify({ rev: this.rev, data: this.p });
+      localStorage.setItem(CACHE, text);
+      if (localStorage.getItem(CACHE) !== text) throw new Error('read-back differs');
+      this.sync = 'ok';
+      this.syncMsg = '';
+      this.failSince = 0;
+    } catch (e) {
+      this.sync = 'error';
+      this.syncMsg = `NOT SAVED: this browser is blocking storage (${e.message}). Use SAVE BACKUP in SETUP.`;
+    }
+  }
+
   async logSession(s) {
     const row = { day: localDay(), ...s };
+    if (BUILD.local) {
+      const log = readLog();
+      log.push({ id: (log.at(-1)?.id || 0) + 1, ts_ms: Date.now(), ...row });
+      try { localStorage.setItem(LOG, JSON.stringify(log.slice(-LOG_MAX))); } catch { /* storage blocked: shown by pushLocal */ }
+      return;
+    }
     let q = [];
     try { q = JSON.parse(localStorage.getItem(QUEUE) || '[]'); } catch { /* storage blocked */ }
     q.push(row);
@@ -167,6 +209,7 @@ export class Store {
   }
 
   async flushSessions() {
+    if (BUILD.local) return;
     let q = [];
     try { q = JSON.parse(localStorage.getItem(QUEUE) || '[]'); } catch { return; }
     while (q.length) {
@@ -188,6 +231,7 @@ export class Store {
 
   /** Recent missions, oldest first (COACH trends). */
   async sessions() {
+    if (BUILD.local) return readLog().slice(-300);
     try {
       const r = await fetch('api/session?limit=300', { cache: 'no-store' });
       return r.ok ? (await r.json()).sessions : [];
@@ -195,10 +239,43 @@ export class Store {
   }
 
   async summary() {
+    if (BUILD.local) return this.localSummary(localDay());
     try {
       const r = await fetch(`api/summary?day=${localDay()}`, { cache: 'no-store' });
       return r.ok ? await r.json() : null;
     } catch { return null; }
+  }
+
+  /** The Pi's /api/summary, worked out from this browser's mission log. */
+  localSummary(day) {
+    const log = readLog();
+    const days = [...new Set(log.map((r) => r.day).filter((d) => d <= day))].sort().reverse();
+    const today = days[0] === day;
+    let streak = 0, want = today ? day : prevDay(day);
+    for (const d of days) {
+      if (d === want) { streak++; want = prevDay(d); } else if (d > want) continue; else break;
+    }
+    const todays = log.filter((r) => r.day === day);
+    const secs = todays.reduce((a, r) => a + (r.seconds || 0), 0);
+    return {
+      day, practiced_today: today, missions_today: todays.length,
+      minutes_today: Math.round(secs / 60 * 10) / 10, streak, last_day: days[0] ?? null,
+      unlocked: this.p.unlocked, weak: this.p.weak,
+    };
+  }
+
+  /** Everything this browser holds, as a backup file's contents. */
+  backup() {
+    return { app: 'night-copy', format: 1, saved: new Date().toISOString(), progress: structuredClone(this.p), log: readLog() };
+  }
+
+  /** Load a backup file's contents. Returns an error string, or '' on success. */
+  restore(b) {
+    if (!b || b.app !== 'night-copy' || !b.progress || typeof b.progress !== 'object') return 'NOT A NIGHT COPY BACKUP';
+    this.p = merge(DEFAULTS, b.progress);
+    try { localStorage.setItem(LOG, JSON.stringify(Array.isArray(b.log) ? b.log.slice(-LOG_MAX) : [])); } catch { /* shown by pushLocal */ }
+    this.pushLocal();
+    return this.sync === 'ok' ? '' : 'THIS BROWSER BLOCKED THE SAVE';
   }
 
   // ---- stats ---------------------------------------------------------------

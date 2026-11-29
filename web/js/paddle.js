@@ -3,6 +3,8 @@
 // can key the HL2, so paddle input only reaches the keyer while the Pi's TX
 // guard reports SAFE on a fresh read (or Stephen confirms an UNKNOWN).
 
+import { BUILD } from './build.js';
+
 const DIT_NOTE = 20, DAH_NOTE = 21;
 const SILENT_MS = 2600;   // firmware re-sends lever state every 1 s
 const GUARD_POLL_MS = 3000;
@@ -142,12 +144,17 @@ export class Paddle {
   async pollGuard() {
     clearTimeout(this.guardTimer);
     const before = this.guard.verdict;
-    try {
-      const r = await fetch('api/txguard', { cache: 'no-store' });
-      const j = await r.json();
-      this.guard = { ...j, at: performance.now() };
-    } catch {
-      this.guard = { verdict: 'unknown', reason: 'Pi guard service unreachable', at: performance.now(), age_ms: 0 };
+    if (BUILD.local) {
+      // The public web build has no radio to key: always safe, like the desktop app.
+      this.guard = { verdict: 'safe', reason: 'Web build: no shared radio', at: performance.now(), age_ms: 0 };
+    } else {
+      try {
+        const r = await fetch('api/txguard', { cache: 'no-store' });
+        const j = await r.json();
+        this.guard = { ...j, at: performance.now() };
+      } catch {
+        this.guard = { verdict: 'unknown', reason: 'Pi guard service unreachable', at: performance.now(), age_ms: 0 };
+      }
     }
     if (this.guard.verdict === 'locked' || (before !== this.guard.verdict && this.guard.verdict !== 'safe')) {
       // Any change toward danger cancels an earlier confirmation.

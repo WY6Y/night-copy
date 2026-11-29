@@ -1,8 +1,9 @@
 name: Release
 
-# Push a tag like v0.1.0 to build the Windows, macOS and Linux packages and attach
-# them to a GitHub Release. Run it by hand (Actions > Release > Run workflow)
-# to build without releasing; the installers are then under the run's Artifacts.
+# Push a tag like v0.1.0 to build the Windows, macOS, Linux and Android packages,
+# attach them to a GitHub Release, and publish the browser version to GitHub
+# Pages. Run it by hand (Actions > Release > Run workflow) to build without
+# releasing or publishing; the installers are then under the run's Artifacts.
 on:
   push:
     tags: ['v*']
@@ -112,3 +113,28 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: desktop/Night.Copy_*_android.apk
+
+  # The browser version at https://wy6y.github.io/night-copy/: web/ as a static
+  # site, with pages/build.js (progress kept in the browser, SAVE BACKUP /
+  # RESTORE in SETUP) in place of the desktop flavour.
+  pages:
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble the site
+        run: |
+          cp -r web _site
+          cp pages/build.js _site/js/build.js
+          touch _site/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v4

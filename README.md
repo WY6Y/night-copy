@@ -1,6 +1,6 @@
 # Night Copy
 
-A Morse code (CW) trainer game for Windows, macOS, Linux and Android. You learn to hear letters at real speed (Koch
+A Morse code (CW) trainer game for your web browser, Windows, macOS, Linux and Android. You learn to hear letters at real speed (Koch
 method, Farnsworth spacing), then send them, through a short noir campaign of
 arcade missions: INTERCEPT, RELAY, WORD RUSH, CONTACT, and the FAUX boss at
 the end of each chapter. Side missions drill the hard parts: QSO LADDER (copy a real
@@ -17,6 +17,19 @@ campaign ends with the fall of Dr. Faux... for now.
 | The hub: missions, your Signal Map of learned letters, streak | INTERCEPT: hear the packet's letter, type it before it lands |
 | ![Relay](docs/screenshots/relay.webp) | ![Coach](docs/screenshots/coach.webp) |
 | RELAY: send to Vera on the keyboard, touch pads, or a real paddle | COACH: weak letters, slow letters, sending faults, trends |
+
+## Play in your browser
+
+**https://wy6y.github.io/night-copy/**: nothing to install, on any computer,
+phone or tablet with a current browser (Chrome, Edge, Firefox or Safari).
+
+- Your progress is kept in that browser, on that device. Use **SAVE BACKUP** in
+  SETUP now and then, and **RESTORE** to carry it to another browser or device.
+- On iPhone and iPad, add it to your Home Screen (Share > Add to Home Screen).
+  Safari can clear a website's data after a week without a visit; the Home
+  Screen app keeps it.
+- A real paddle works in Chrome, Edge and Firefox. Safari can't use one; key
+  with the on-screen pads or the keyboard there.
 
 ## Install (Windows 10/11)
 
@@ -95,6 +108,7 @@ Note 20 for dit and Note 21 for dah.
 | `core/` | Rust timing core, built to `web/core.wasm`: CW renderer, iambic keyer, decoder, Koch scheduler |
 | `server/` | Rust library (axum + SQLite): progress, session log, static files |
 | `web/` | The game (WebGL2, Web Audio) |
+| `pages/` | `build.js` for the browser version, published to GitHub Pages by the Release workflow |
 | `desktop/` | Tauri v2 app: runs the server on 127.0.0.1 and opens a native web view. `gen/android/` is its Android project |
 
 ## Build
