@@ -18,6 +18,24 @@ campaign ends with the fall of Dr. Faux... for now.
 | ![Relay](docs/screenshots/relay.webp) | ![Coach](docs/screenshots/coach.webp) |
 | RELAY: send to Vera on the keyboard, touch pads, or a real paddle | COACH: weak letters, slow letters, sending faults, trends |
 
+## Ways to play
+
+Do as little or as much as you like. Every option is the same game, free, with
+no account and no sign-in. You don't need a radio or a license; a callsign is
+optional (your name works).
+
+| | What it takes | Good for |
+|---|---|---|
+| **1. Just play** | Open **https://wy6y.github.io/night-copy/** | Trying it on anything: computer, phone, tablet, Chromebook |
+| **2. Keep it handy** | In that page: **Add to Home Screen** (phone) or the **Install** icon in Chrome/Edge's address bar | Daily practice. Opens like an app, full screen |
+| **3. Desktop app** | One download from [Releases](../../releases) | Windows, Mac or Linux, progress saved on your disk |
+| **4. Android app** | One APK from [Releases](../../releases) | A full-screen phone app with the Back button and battery saving |
+| **5. A real paddle** | A USB paddle adapter ([build one](#a-real-paddle)) | Sending with a real key instead of the keyboard or touch pads |
+| **6. Build it yourself** | Rust and Node, see [Build](#build) | Tinkerers |
+
+Not sure? Start with 1. You can move up later and bring your progress with you
+(SAVE BACKUP / RESTORE in SETUP).
+
 ## Play in your browser
 
 **https://wy6y.github.io/night-copy/**: nothing to install, on any computer,
@@ -28,8 +46,10 @@ phone or tablet with a current browser (Chrome, Edge, Firefox or Safari).
 - On iPhone and iPad, add it to your Home Screen (Share > Add to Home Screen).
   Safari can clear a website's data after a week without a visit; the Home
   Screen app keeps it.
-- A real paddle works in Chrome, Edge and Firefox. Safari can't use one; key
-  with the on-screen pads or the keyboard there.
+- On a computer, Chrome and Edge can install it as an app: the **Install**
+  icon at the right end of the address bar.
+- A real paddle works in Chrome, Edge and Firefox (Firefox asks permission
+  first). Safari can't use one; key with the on-screen pads or the keyboard there.
 
 ## Install (Windows 10/11)
 
@@ -82,11 +102,14 @@ Build the USB adapter in [WY6Y/cw-paddle-pico](https://github.com/WY6Y/cw-paddle
 printable case), or use any USB MIDI device named "... CW Paddle" that sends
 Note 20 for dit and Note 21 for dah.
 
-- **Windows:** SETUP > CONNECT PADDLE.
-- **macOS and Linux:** the app's built-in web engine (WebKit) has no Web MIDI.
-  With Night Copy running, open `http://127.0.0.1:51600/` in Chrome or Edge
-  and play there (same saved progress), then SETUP > CONNECT PADDLE. Leave the
-  app's own window on the title screen.
+- **Easiest, any computer:** plug it in, play in the browser
+  ([link above](#play-in-your-browser)) in Chrome or Edge, then SETUP > CONNECT PADDLE.
+- **Windows app:** SETUP > CONNECT PADDLE.
+- **macOS and Linux apps:** the app's built-in web engine (WebKit) has no Web MIDI.
+  Either use the browser version, or, with Night Copy running, open
+  `http://127.0.0.1:51600/` in Chrome or Edge and play there (same saved
+  progress as the app), then SETUP > CONNECT PADDLE. Leave the app's own window
+  on the title screen.
 - **Android:** not tried yet. Plug the paddle in with a USB OTG adapter, then
   SETUP > CONNECT PADDLE.
 
@@ -97,8 +120,9 @@ Note 20 for dit and Note 21 for dah.
 - Sending (RELAY, CONTACT): `Z` / `[` dit, `X` / `]` dah, Space as a straight
   key, `-` / `+` keyer speed, `H` to hear the target, or a real paddle (below).
 - On Android, tap the DIT and DAH pads to send. Back does what `Esc` does.
-- SETUP (`S` on the hub) has speed, tone, volumes, frame rate (30 by default, to
-  save battery; 60 is smoother) and your callsign.
+- SETUP (`S` on the hub) has speed, tone, volumes, frame rate (60 by default;
+  30 on Android, to save battery) and your callsign. In the browser version it
+  also has SAVE BACKUP and RESTORE.
   `F11` toggles fullscreen. `Esc` leaves a mission.
 
 ## Layout
