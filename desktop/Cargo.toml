@@ -1,6 +1,6 @@
 [package]
 name = "night-copy"
-version = "0.4.1"
+version = "0.4.2"
 edition = "2021"
 description = "Night Copy: CW trainer game, desktop and Android app"
 

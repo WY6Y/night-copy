@@ -10,12 +10,17 @@ export class Title {
   }
 
   start() {
-    if (this.leaving) return;
+    // A second tap skips the rest of the call.
+    if (this.leaving) { this.leaving = Math.min(this.leaving, 0.05); return; }
     const game = this.game;
     game.wake().then(() => {
       game.audio.sfx('whoosh');
-      // His own call: the one thing he can already copy.
-      game.audio.say(game.store.p.settings.call || 'CQ', { effWpm: 20 });
+      // WY6Y, always, for every player: Stephen's calling card on the game
+      // (his call, 2026-11-29). Stay until it has finished: leaving the scene
+      // stops the CW, and at 1.6 s it was cut to "WN".
+      const sp = Math.max(20, game.store.p.settings.charWpm || 20);
+      const s = game.audio.say('WY6Y', { charWpm: sp, effWpm: sp });
+      if (this.leaving > 0 && s?.end) this.leaving = Math.max(this.leaving, s.end - game.audio.now() + 0.3);
     });
     this.leaving = 1.6;
     game.gfx.glitch(1);
