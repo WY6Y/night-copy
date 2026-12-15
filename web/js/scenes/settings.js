@@ -5,10 +5,10 @@ import { localDay } from '../store.js';
 
 const ROWS = [
   ['call', 'YOUR CALL', '', 0, 0, 0, 'Sent in RELAY and CONTACT. Enter to edit, type it, Enter to save.'],
-  ['charWpm', 'CHARACTER SPEED', 'WPM', 15, 30, 1, 'How fast each letter sounds. Keep it 18 to 22 so you learn sounds, not counts.'],
-  ['effWpm', 'EFFECTIVE SPEED', 'WPM', 5, 30, 1, 'Spacing between letters and words. Missions still nudge it up or down from here.'],
+  ['charWpm', 'CHARACTER SPEED', 'WPM', 15, 40, 1, 'How fast each letter sounds. Keep it 18 to 22 so you learn sounds, not counts.'],
+  ['effWpm', 'EFFECTIVE SPEED', 'WPM', 5, 40, 1, 'Spacing between letters and words. Missions still nudge it up or down from here.'],
   ['tone', 'TONE', 'HZ', 400, 900, 25, 'Pitch of the CW you copy and your sidetone.'],
-  ['keyerWpm', 'KEYER SPEED', 'WPM', 8, 30, 1, 'Speed of your paddle in RELAY and CONTACT.'],
+  ['keyerWpm', 'KEYER SPEED', 'WPM', 8, 40, 1, 'Speed of your paddle in RELAY and CONTACT.'],
   ['modeB', 'IAMBIC MODE', '', 0, 1, 1, 'B finishes a squeeze with one more element; A stops.'],
   ['swap', 'SWAP PADDLES', '', 0, 1, 1, 'Swap dit and dah on the MIDI paddle.'],
   ['cwVol', 'CW VOLUME', '%', 0, 1, 0.05, ''],

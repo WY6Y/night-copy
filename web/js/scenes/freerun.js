@@ -39,7 +39,7 @@ export class FreeRun {
       this.charWpm = Math.max(10, Math.min(40, this.charWpm + dir));
       game.audio.say('K M', { charWpm: this.charWpm, effWpm: this.charWpm });
     } else {
-      s.keyerWpm = Math.max(8, Math.min(30, s.keyerWpm + dir));
+      s.keyerWpm = Math.max(8, Math.min(40, s.keyerWpm + dir));
       game.audio.configKeyer();
       game.store.save();
     }

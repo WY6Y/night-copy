@@ -313,7 +313,7 @@ export class Relay {
     if (k === 's' || k === 'S') { if (this.mode === 'relay') this.showPattern = !this.showPattern; return true; }
     if (k === '-' || k === '+' || k === '=') {
       const s = game.store.p.settings;
-      s.keyerWpm = Math.max(8, Math.min(30, s.keyerWpm + (k === '-' ? -1 : 1)));
+      s.keyerWpm = Math.max(8, Math.min(40, s.keyerWpm + (k === '-' ? -1 : 1)));
       game.audio.configKeyer();
       this.resetDecoder();
       game.store.save();

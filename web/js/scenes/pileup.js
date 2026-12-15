@@ -58,7 +58,7 @@ export class Pileup {
     for (let k = 1; k < n; k++) {
       let text = this.copyText();
       if (text === stations[0].text) text = this.copyText();
-      const char = Math.max(12, Math.min(28, st.charWpm + Math.round((Math.random() - 0.5) * 8)));
+      const char = Math.max(12, Math.min(40, st.charWpm + Math.round((Math.random() - 0.5) * 8)));
       stations.push({
         text, freq: Math.max(F_LO + 40, Math.min(F_HI - 40, T + offsets[k - 1])), gain: rivalGain * (0.85 + Math.random() * 0.3),
         char, eff: Math.max(5, Math.min(char, eff + Math.round((Math.random() - 0.5) * 6))), start: Math.random() * 1.1,
